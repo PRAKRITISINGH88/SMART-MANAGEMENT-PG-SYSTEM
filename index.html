@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart PG Management System</title>
+
+<style>
+body{
+margin:0;
+font-family:Poppins;
+background:url('bg.jpg') no-repeat center center fixed;
+background-size:cover;
+min-height:100vh;
+}
+
+body::before{
+content:"";
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.55);
+z-index:-1;
+}
+
+header{
+text-align:center;
+padding:50px;
+color:white;
+}
+
+.container{
+background:white;
+padding:30px;
+border-radius:15px;
+width:400px;
+max-width:95%;
+margin:auto;
+box-shadow:0 15px 40px rgba(0,0,0,0.3);
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin:8px 0;
+}
+
+button{
+width:100%;
+padding:10px;
+margin-top:8px;
+border:none;
+cursor:pointer;
+border-radius:6px;
+font-weight:600;
+}
+
+.btn-primary{background:#6c63ff;color:white;}
+.btn-admin{background:black;color:white;}
+.btn-book{background:#00c9a7;color:white;}
+.hidden{display:none;}
+
+#mainContent{
+max-width:1100px;
+margin:auto;
+padding:20px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+gap:20px;
+}
+
+.card{
+background:white;
+border-radius:10px;
+overflow:hidden;
+box-shadow:0 8px 25px rgba(0,0,0,0.2);
+}
+
+.card img{
+width:100%;
+height:170px;
+object-fit:cover;
+}
+
+.card-content{
+padding:15px;
+}
+
+.modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+}
+
+.modal-body{
+background:white;
+padding:20px;
+border-radius:10px;
+width:90%;
+max-width:450px;
+margin:80px auto;
+}
+
+.stars span{
+font-size:22px;
+cursor:pointer;
+color:#ccc;
+}
+
+.stars .active{
+color:gold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🏠 Smart PG Management System</h1>
+</header>
+
+<!-- LOGIN -->
+<div id="authSection" class="container">
+<h2>Student Login</h2>
+<input id="loginUser" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button class="btn-primary" onclick="auth('login')">Login</button>
+
+<p style="text-align:center;">New? <a href="#" onclick="showRegister()">Register</a></p>
+
+<button class="btn-admin" onclick="adminLogin()">Admin Portal</button>
+
+<div id="registerBox" class="hidden">
+<input id="regUser" placeholder="Username">
+<input id="regPass" type="password" placeholder="Password">
+<button class="btn-primary" onclick="auth('register')">Create Account</button>
+</div>
+</div>
+
+<!-- MAIN -->
+<div id="mainContent" class="hidden">
+
+<div id="adminPanel" class="container hidden">
+<h3>Add PG (Admin)</h3>
+<input id="pgName" placeholder="PG Name">
+<input id="pgCity" placeholder="City">
+<input id="pgRent" type="number" placeholder="Rent">
+<input type="file" id="pgFile">
+<button class="btn-book" onclick="addPG()">Add PG</button>
+</div>
+
+<h3 style="color:white;">Booking History</h3>
+<div id="history" style="color:white;margin-bottom:20px;"></div>
+
+<div class="grid" id="pgList"></div>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+<!-- DETAILS MODAL -->
+<div id="detailsModal" class="modal">
+<div class="modal-body" id="modalData"></div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div id="paymentModal" class="modal">
+<div class="modal-body">
+<h3>Payment</h3>
+
+<p id="payAmount"></p>
+
+<h4>Select Payment Method</h4>
+<select id="paymentMethod">
+<option value="UPI">UPI</option>
+<option value="Card">Card</option>
+<option value="Net Banking">Net Banking</option>
+</select>
+
+<h4>Select Facility</h4>
+<select id="facilitySelect">
+<option value="0">No Extra</option>
+<option value="500">WiFi (+500)</option>
+<option value="800">Laundry (+800)</option>
+<option value="1500">Tiffin (+1500)</option>
+<option value="2000">AC (+2000)</option>
+<option value="700">Parking (+700)</option>
+</select>
+
+<h4>Give Rating</h4>
+<div class="stars">
+<span onclick="setRating(1)">★</span>
+<span onclick="setRating(2)">★</span>
+<span onclick="setRating(3)">★</span>
+<span onclick="setRating(4)">★</span>
+<span onclick="setRating(5)">★</span>
+</div>
+
+<button class="btn-book" onclick="completeBooking()">Confirm Payment</button>
+<button onclick="closePayment()">Cancel</button>
+</div>
+</div>
+
+<script>
+let pgs=JSON.parse(localStorage.getItem("pg_db"))||[];
+let bookings=JSON.parse(localStorage.getItem("booking_db"))||[];
+let currentUser="";
+let selectedIndex=null;
+let ratingValue=0;
+
+/* LOGIN & REGISTER */
+
+function showRegister(){
+registerBox.classList.remove("hidden");
+}
+
+function auth(type){
+if(type==="register"){
+localStorage.setItem("user_"+regUser.value,regPass.value);
+alert("Registered Successfully");
+}
+
+if(type==="login"){
+if(localStorage.getItem("user_"+loginUser.value)===loginPass.value){
+currentUser=loginUser.value;
+init(false);
+}else alert("Invalid Login");
+}
+}
+
+/* ADMIN LOGIN */
+
+function adminLogin(){
+let user=prompt("Admin Username:");
+let pass=prompt("Admin Password:");
+if(user==="admin" && pass==="admin123"){
+currentUser="Admin";
+init(true);
+}else alert("Wrong Admin Login");
+}
+
+/* INIT */
+
+function init(isAdmin){
+authSection.classList.add("hidden");
+mainContent.classList.remove("hidden");
+if(isAdmin) adminPanel.classList.remove("hidden");
+render();
+renderHistory();
+}
+
+/* LOGOUT */
+
+function logout(){
+location.reload();
+}
+
+/* ADD PG */
+
+function addPG(){
+const reader=new FileReader();
+reader.onload=e=>{
+pgs.push({
+name:pgName.value,
+city:pgCity.value,
+rent:parseInt(pgRent.value),
+image:e.target.result,
+ratings:[]
+});
+localStorage.setItem("pg_db",JSON.stringify(pgs));
+render();
+};
+reader.readAsDataURL(pgFile.files[0]);
+}
+
+/* RENDER */
+
+function render(){
+pgList.innerHTML=pgs.map((p,i)=>{
+let avg=p.ratings.length?
+(p.ratings.reduce((a,b)=>a+b,0)/p.ratings.length).toFixed(1):"No rating";
+
+return`
+<div class="card">
+<img src="${p.image}">
+<div class="card-content">
+<h3>${p.name}</h3>
+<p>${p.city}</p>
+<p>₹${p.rent}</p>
+<p>⭐ ${avg}</p>
+<button onclick="showDetails(${i})">View</button>
+</div>
+</div>`;
+}).join("");
+}
+
+/* VIEW DETAILS */
+
+function showDetails(i){
+selectedIndex=i;
+detailsModal.style.display="block";
+modalData.innerHTML=`
+<h3>${pgs[i].name}</h3>
+<p>₹${pgs[i].rent}</p>
+<button onclick="startPayment()">Book Now</button>
+<button onclick="detailsModal.style.display='none'">Close</button>
+`;
+}
+
+/* PAYMENT */
+
+function startPayment(){
+detailsModal.style.display="none";
+ratingValue=0;
+document.querySelectorAll(".stars span").forEach(s=>s.classList.remove("active"));
+payAmount.innerText="Base Rent ₹"+pgs[selectedIndex].rent;
+paymentModal.style.display="block";
+}
+
+function setRating(val){
+ratingValue=val;
+document.querySelectorAll(".stars span").forEach((s,i)=>{
+s.classList.toggle("active",i<val);
+});
+}
+
+function closePayment(){
+paymentModal.style.display="none";
+}
+
+function completeBooking(){
+
+if(ratingValue===0){
+alert("Please select rating");
+return;
+}
+
+let extra=parseInt(facilitySelect.value);
+let total=pgs[selectedIndex].rent+extra;
+let method=paymentMethod.value;
+
+pgs[selectedIndex].ratings.push(ratingValue);
+
+bookings.push({
+user:currentUser,
+name:pgs[selectedIndex].name,
+amount:total,
+method:method
+});
+
+localStorage.setItem("pg_db",JSON.stringify(pgs));
+localStorage.setItem("booking_db",JSON.stringify(bookings));
+
+localStorage.setItem("last_receipt",JSON.stringify({
+id:Math.floor(1000+Math.random()*9000),
+tenant:currentUser,
+name:pgs[selectedIndex].name,
+city:pgs[selectedIndex].city,
+rent:total,
+method:method
+}));
+
+render();
+renderHistory();
+
+paymentModal.style.display="none";
+window.open("receipt.html","_blank");
+}
+
+/* HISTORY */
+
+function renderHistory(){
+history.innerHTML=bookings
+.filter(b=>b.user===currentUser)
+.map(b=>`<div>Booked ${b.name} - ₹${b.amount} via ${b.method}</div>`)
+.join("");
+}
+</script>
+
+</body>
+</html>

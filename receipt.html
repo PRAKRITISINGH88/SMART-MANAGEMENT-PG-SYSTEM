@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Receipt - Smart PG</title>
+
+<style>
+:root{
+    --primary:#6c63ff;
+    --secondary:#4facfe;
+    --dark:#1e1e2f;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:"Poppins",sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#4facfe,#6c63ff);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:30px;
+}
+
+/* RECEIPT CARD */
+.receipt{
+    background:white;
+    width:420px;
+    max-width:95%;
+    padding:30px;
+    border-radius:18px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+    position:relative;
+    overflow:hidden;
+}
+
+/* TOP STRIP */
+.receipt::before{
+    content:"";
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:8px;
+    background:linear-gradient(90deg,#4facfe,#6c63ff);
+}
+
+/* HEADER */
+.header{
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.header h2{
+    color:var(--dark);
+    letter-spacing:1px;
+}
+
+.header p{
+    font-size:13px;
+    color:#777;
+}
+
+/* SECTION */
+.section{
+    margin:18px 0;
+}
+
+.line{
+    display:flex;
+    justify-content:space-between;
+    margin:10px 0;
+    font-size:14px;
+}
+
+.line span{
+    color:#555;
+}
+
+.line b{
+    color:#111;
+}
+
+/* TOTAL BOX */
+.total{
+    background:#f6f7ff;
+    padding:15px;
+    border-radius:12px;
+    margin-top:15px;
+}
+
+.total .line{
+    font-size:18px;
+    font-weight:600;
+}
+
+/* FOOTER */
+.footer{
+    text-align:center;
+    margin-top:25px;
+    font-size:13px;
+    color:#666;
+}
+
+/* BUTTONS */
+.btns{
+    display:flex;
+    gap:10px;
+    margin-top:20px;
+}
+
+button{
+    flex:1;
+    padding:13px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:14px;
+    transition:.3s;
+}
+
+.print{
+    background:linear-gradient(45deg,#4facfe,#6c63ff);
+    color:white;
+}
+
+.home{
+    background:#111;
+    color:white;
+}
+
+button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 25px rgba(0,0,0,0.25);
+}
+
+/* PRINT STYLE */
+@media print{
+    body{background:white;}
+    .btns{display:none;}
+    .receipt{box-shadow:none;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="receipt">
+    
+    <div class="header">
+        <h2>🏠 Smart PG Receipt</h2>
+        <p>Booking Confirmation</p>
+    </div>
+
+    <div id="content"></div>
+
+    <div class="footer">
+        Thank you for choosing Smart PG 💜<br>
+        Safe Stay • Secure Living
+    </div>
+
+    <div class="btns">
+        <button class="print" onclick="window.print()">🖨 Print</button>
+        <button class="home" onclick="window.close()">Close</button>
+    </div>
+
+</div>
+
+<script>
+const data = JSON.parse(localStorage.getItem("last_receipt"));
+
+if(data){
+document.getElementById("content").innerHTML = `
+<div class="section">
+<div class="line"><span>Receipt ID</span><b>#${data.id}</b></div>
+<div class="line"><span>Tenant</span><b>${data.tenant}</b></div>
+</div>
+
+<hr>
+
+<div class="section">
+<div class="line"><span>Property</span><b>${data.name}</b></div>
+<div class="line"><span>City</span><b>${data.city}</b></div>
+<div class="line"><span>Monthly Rent</span><b>₹${data.rent}</b></div>
+<div class="line"><span>Security Deposit</span><b>₹${data.rent}</b></div>
+</div>
+
+<div class="total">
+<div class="line">
+<span>Total Paid</span>
+<b>₹${data.rent * 2}</b>
+</div>
+</div>
+`;
+}
+</script>
+
+</body>
+</html>
